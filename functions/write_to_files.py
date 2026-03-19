@@ -1,5 +1,7 @@
 import os
 
+from google.genai import types
+
 def write_file(working_directory, file_path, content):
     try:
         pwd_abs = os.path.abspath(working_directory)
@@ -17,3 +19,25 @@ def write_file(working_directory, file_path, content):
         return f'Successfully wrote to "{file_path}" ({len(content)} characters written)'
     except Exception as e:
         return f'Error: Something went wrong while attempting to write file contents: {e}'
+    
+schema_write_to_files = types.FunctionDeclaration(
+    name="write_file",
+    description="""
+    Writes to a file that may or may not exist.  If the file exists it is overwritten. 
+    If it doesn't exist it and any nonexistent directories in the designated path are created.
+    """,
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        required=["file_path", "content"],
+        properties={
+            "file_path": types.Schema(
+                type=types.Type.STRING,
+                description="A relative path to the file one wishes to write to.",
+            ),
+            "content": types.Schema(
+                type=types.Type.STRING,
+                description="The content to be written to the file.",
+            ),
+        },
+    ),
+)
