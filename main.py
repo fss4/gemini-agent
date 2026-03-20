@@ -1,5 +1,6 @@
 import os
 import argparse
+import sys
 from dotenv import load_dotenv
 
 from google import genai
@@ -20,41 +21,64 @@ parser.add_argument("--verbose",action="store_true", help="Enable verbose output
 
 args = parser.parse_args()
 
-messages = [types.Content(role="user", parts=[types.Part(text=args.user_prompt)])]
 
 client = genai.Client(api_key=api_key)
-response = client.models.generate_content(model='gemini-2.5-flash',
-                                          contents=messages,
-                                          config=types.GenerateContentConfig(
-                                                tools=[available_functions], system_instruction=system_prompt,
-                                                ),
-                                          )
 
-if response.usage_metadata == None:
-    raise RuntimeError('Response metadata empty.  API request likely failed.')
-if args.verbose:
-    print(f"Prompt tokens: {response.usage_metadata.prompt_token_count}")
-    print(f"Response tokens: {response.usage_metadata.candidates_token_count}")
+messages = [types.Content(role="user", parts=[types.Part(text=args.user_prompt)])]
+for _ in range(20):
 
-    print(f'User prompt: {args.user_prompt}')
+    response = client.models.generate_content(model='gemini-2.5-flash',
+                                            contents=messages,
+                                            config=types.GenerateContentConfig(
+                                                    tools=[available_functions], system_instruction=system_prompt,
+                                                    ),
+                                            )
+    if response.candidates:
+        for possible_response in response.candidates:
+            messages.append(possible_response.content)
+    
+    
+    if response.usage_metadata == None:
+        raise RuntimeError('Response metadata empty.  API request likely failed.')
+    if args.verbose:
+        print(f"Prompt tokens: {response.usage_metadata.prompt_token_count}")
+        print(f"Response tokens: {response.usage_metadata.candidates_token_count}")
 
-function_results = []
-if response.function_calls != None:
-    for function_call in response.function_calls:
-        print(f"Calling function: {function_call.name}({function_call.args})")
-        function_call_result = call_function(function_call)
-        if function_call_result.parts[0].function_response == None:
-            raise Exception("No function response")
-        elif function_call_result.parts[0].function_response.response == None:
-            raise Exception("Function response is None")
-        else:
-            function_results.append(function_call_result.parts[0])
-        if args.verbose:
-            print(f"-> {function_call_result.parts[0].function_response.response}")
-        
+        print(f'User prompt: {args.user_prompt}')
 
+    function_results = []
+    if response.function_calls != None:
+        for function_call in response.function_calls:
+            print(f"Calling function: {function_call.name}({function_call.args})")
+            function_call_result = call_function(function_call)
+            function_response = function_call_result.parts[0].function_response.response
+            if function_call_result.parts[0].function_response == None:
+                print("No function response")
+                print(response.text)
+                break
+            elif function_response == None:
+                print("No function used")
+                print(response.text)
+                break
+            else:
+                function_results.append(function_call_result.parts[0])
+
+            if args.verbose:
+                print(f"-> {function_response}")
             
-else:
-    print("Response:")
-    print(response.text)
+        if function_results:
+            messages.append(types.Content(role="user", parts=function_results))
+                
+    else:
+        print("Response:")
+        print(response.text)
+        break
+
+print("Agent loop exited without breaking.")
+if not response.text:
+    sys.exit("No response given...")
+    
+    
+
+
 
