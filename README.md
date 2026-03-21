@@ -1,5 +1,5 @@
 ### Instructions:
-1. Get an API key for [Gemini](https://aistudio.google.com/prompts/new_chat) and define it as a string-type variable in a .env file named GEMINI_API_KEY.
+1. Get an API key for [Gemini](https://aistudio.google.com/prompts/new_chat) and define it as a string-type variable named GEMINI_API_KEY in a .env file.
 
 2. Create a working directory for the project you would like to use the agent for.  By default it is set to the example directory in this repo which is "./calculator".
 
